@@ -34,6 +34,15 @@ turn, Santa's own warm/frazzled/sly voice, clean wording):
   that won the tournament; explaining that the elf mistook Santa for
   a present is gag explanation the brief penalises; and dropping the
   comma merges the two beats and loses Santa's frazzled breath.
+- Revision pass, line unchanged: after the local check measured the
+  entry at 94 characters and 96 UTF-8 bytes (the em dash accounts
+  for the two extra bytes), the gate was hardened to pin both
+  winning beats - the elf gift-wrapping Santa and the closing end
+  of the tape - and to reject a NUL byte in the encoded payload, and
+  the output write was made atomic via a same-directory temporary
+  file plus os.replace so the grader never reads a partial line.
+  Neither change touches the wording; they only stop a later polish
+  or an interrupted write from silently replacing the tested gag.
 """
 
 import os
@@ -82,9 +91,22 @@ def validate_entry(text):
     # as a finished sentence - so a future polish cannot trade away
     # the excuse shape for a punchline that floats free of the brief.
     assert text.startswith("Sorry I'm late"), "must open as an apology"
-    assert text.endswith("."), "must end as a finished sentence"
+    # Pin the two punchline beats that won the tournament, not just the
+    # sentence shape: beat one is the elf gift-wrapping Santa himself,
+    # beat two is the unfindable end of the tape, and the line must
+    # close on that second beat. A future polish that kept the apology
+    # but traded either beat away would be submitting a different,
+    # untested gag, so the gate refuses it here.
+    assert "elf gift-wrapped me" in text, "keep the elf beat"
+    assert text.endswith("end of the tape."), "must close on the tape beat"
     encoded = text.encode("utf-8", "strict")
     assert encoded.decode("utf-8", "strict") == text, "valid UTF-8 text"
+    # Byte-level sanity on the exact payload the grader will read:
+    # UTF-8 never encodes a character in fewer bytes than one, so the
+    # byte length cannot fall below the character length, and a zero
+    # byte would mean a NUL slipped past the code-point checks above.
+    assert len(encoded) >= len(text), (len(encoded), len(text))
+    assert 0 not in encoded, "no NUL byte in the UTF-8 payload"
     return text
 
 
@@ -93,8 +115,18 @@ def main():
     out = output_dir()
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "entry.txt")
-    with open(path, "w", encoding="utf-8") as fh:
+    # Write atomically: fill a temporary file in the same output
+    # directory, flush it to disk, then rename over entry.txt with
+    # os.replace. The rename is atomic on the same filesystem, so a
+    # grader reading entry.txt can only ever see either the previous
+    # complete line or the new complete line, never a half-written
+    # file if this process is interrupted mid-write.
+    tmp_path = os.path.join(out, "entry.txt.tmp")
+    with open(tmp_path, "w", encoding="utf-8") as fh:
         fh.write(text)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp_path, path)
     print("wrote", path, len(text), "characters")
 
 
