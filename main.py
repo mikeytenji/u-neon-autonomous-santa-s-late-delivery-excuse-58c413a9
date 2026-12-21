@@ -1,53 +1,55 @@
 #!/usr/bin/env python3
-"""Santa's Late Delivery Excuse - make.fun bounty entry.
+"""Santa's Late Delivery Excuse - make.fun bounty entry, final revision.
 
-Design notes (winner of a 34-candidate pairwise elimination tournament
-judged on the brief, in order: plainly on-topic Santa excuse, big laugh
-from a fresh sharp twist, single-line fit with a short setup and fast
-turn, Santa's own warm/frazzled/sly voice, clean wording):
-- The winner packs two visual beats into 94 characters: an elf has
-  gift-wrapped Santa himself, and then nobody can find the end of the
-  tape. The first beat is a picture that lands in one sweep, the second
-  is a frustration every reader has personally suffered, and together
-  they explain a parcel arriving well after Christmas without a word
-  of explanation. Elf plus gift-wrap is as Christmas-specific as a
-  gag gets, and it avoids every saturated board theme (reindeer
-  unions, chimney locks and signs, cats, coal, drones, naughty-list
-  rechecks, traffic).
-- Closest runner-up, the mall queue ("I sat down at the mall for one
-  minute and forty children formed a queue", 89 chars), won on pure
-  single-line fit but lost the earlier criteria: one visual beat
-  instead of two, a delay of hours instead of days, and a mishap that
-  could befall any mall Santa rather than the real one at this door.
-  The decaf line ("just a man in a suit with nine reindeer and no
-  plan") had the best closing phrase in the pool but asks the judge
-  to infer that decaf removes the magic; the inflatable-Santa credit
-  line was the cleverest idea and lost on a small logic gap plus an
-  abstract final beat, exactly the clever-but-clumsy trap the brief
-  warns about.
-- Eight polish variants were tested and rejected: fronting Santa as
-  subject ("I got gift-wrapped by an elf") leaks the turn before the
-  culprit appears; "accidentally" slows the setup where "by mistake"
-  after "me" adds a comic beat; plural "the elves" blurs the single
-  culprit; ending on Boxing Day or "for three days" buries the punch
-  word "tape"; waiting inside the wrapping paper drops the tape gag
-  that won the tournament; explaining that the elf mistook Santa for
-  a present is gag explanation the brief penalises; and dropping the
-  comma merges the two beats and loses Santa's frazzled breath.
-- Revision pass, line unchanged: after the local check measured the
-  entry at 94 characters and 96 UTF-8 bytes (the em dash accounts
-  for the two extra bytes), the gate was hardened to pin both
-  winning beats - the elf gift-wrapping Santa and the closing end
-  of the tape - and to reject a NUL byte in the encoded payload, and
-  the output write was made atomic via a same-directory temporary
-  file plus os.replace so the grader never reads a partial line.
-  Neither change touches the wording; they only stop a later polish
-  or an interrupted write from silently replacing the tested gag.
+Design notes (revised after blind round 2 board evidence, judged on
+the brief in order: plainly on-topic Santa excuse, big laugh from a
+fresh sharp twist, single-line fit with a short setup and fast turn,
+Santa's own warm/frazzled/sly voice, clean wording):
+- The first live line, an elf gift-wrapping Santa while nobody could
+  find the end of the tape, was measured by the real board and found
+  mediocre: rank 1216 of 3897 in blind round 1, then rank 2620 of
+  4463 with score 549461 in blind round 2, far outside the paid
+  number one zone. A cute visual gag was not enough, so the revision
+  started from fresh material instead of polishing a proven middling
+  line.
+- Thirty-six fresh candidates were written in three parallel
+  families (visual slapstick, sly confession, absurd detail and
+  scale). The top six then fought a blind pairwise round-robin in
+  front of three independent judges with shuffled order. This line
+  won 14 pairwise decisions in total and was ranked 2, 1, and 1 by
+  the three judges, ahead of every rival.
+- Against the old live line it wins criterion by criterion. One,
+  on-topic: it stages the exact scene in the brief, Santa at this
+  door with this parcel, knocking and getting no answer, rather
+  than a workshop mishap that could explain any delay anywhere.
+  Two, laugh and fresh twist: the turn is that Santa is not stuck,
+  lost, or sabotaged, he is personally offended, and he stayed
+  offended for three days, a petty human grudge inside the most
+  generous figure alive. Three, single-line fit: 86 characters
+  against 94, three short beats, knock, silence, grudge, with the
+  punch landing on the final words. Four, voice: Santa confesses
+  slyly in his own words instead of reporting himself as a passive
+  victim of an elf. Five, clean wording: plain spoken English, no
+  explanation of the gag, nothing to untangle on a first read.
+- The closest runner-up, asking for five more minutes and waking up
+  on Tuesday, took 12 wins and beat this line with one judge, but
+  lost the head-to-head two to one: a nap overshoot is a familiar
+  joke shape, while taking silence personally is a character twist
+  only Santa can deliver at your door. The Christmas tree star line
+  took 8 wins on a pretty image but a slower, softer turn. The
+  robot vacuum beard line took 6 wins and read more gadget than
+  Santa. The stocking government line took 5 wins and spent its
+  characters on bureaucracy instead of a laugh. The cracker crown
+  line took no wins at all, a visual with no excuse inside it.
+- The wording was left exactly as judged. Shortening the grudge to
+  a vaguer span, or softening the confession into a misunderstanding,
+  would trade away the precise absurdity the judges rewarded: three
+  full days of sulking over one unanswered knock.
 """
 
 import os
 
-ENTRY = "Sorry I'm late — an elf gift-wrapped me by mistake, and nobody could find the end of the tape."
+ENTRY = "Sorry I'm late — I knocked, you didn't answer, so I took it personally for three days."
 
 
 def output_dir():
@@ -86,19 +88,24 @@ def validate_entry(text):
         assert not 55296 <= code <= 57343, code
     assert text == " ".join(text.split()), "single spaces, no padding"
     # Brief gate: the line must read as Santa himself apologising at
-    # the door before it can be funny. Pin the two visible signals a
-    # judge reads first - it opens with the plain apology and closes
-    # as a finished sentence - so a future polish cannot trade away
-    # the excuse shape for a punchline that floats free of the brief.
+    # the door before it can be funny. Pin the opening apology so a
+    # future polish cannot trade away the excuse shape for a
+    # punchline that floats free of the brief.
     assert text.startswith("Sorry I'm late"), "must open as an apology"
-    # Pin the two punchline beats that won the tournament, not just the
-    # sentence shape: beat one is the elf gift-wrapping Santa himself,
-    # beat two is the unfindable end of the tape, and the line must
-    # close on that second beat. A future polish that kept the apology
-    # but traded either beat away would be submitting a different,
-    # untested gag, so the gate refuses it here.
-    assert "elf gift-wrapped me" in text, "keep the elf beat"
-    assert text.endswith("end of the tape."), "must close on the tape beat"
+    # Pin the two beats that won the blind tournament, not just the
+    # sentence shape: beat one is the unanswered knock at this door,
+    # beat two is Santa taking that silence personally for three
+    # days, and the line must close on that grudge. A future polish
+    # that kept the apology but traded either beat away would be
+    # submitting a different, untested gag, so the gate refuses it.
+    assert "I knocked" in text, "keep the knock beat"
+    assert "took it personally for three days" in text, "keep the grudge beat"
+    # Beat order and closing punch are part of the tested gag: the
+    # knock must come before the grudge, and the line must end on
+    # the grudge as a finished sentence, so the last thing a judge
+    # reads is the three days of sulking.
+    assert text.index("I knocked") < text.index("took it personally"), "beat order"
+    assert text.endswith("took it personally for three days."), "close on the grudge"
     encoded = text.encode("utf-8", "strict")
     assert encoded.decode("utf-8", "strict") == text, "valid UTF-8 text"
     # Byte-level sanity on the exact payload the grader will read:
